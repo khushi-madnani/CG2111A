@@ -110,7 +110,7 @@ The full design is in the [final report](docs/CG2111A_B02-G9_Final_Report.pdf).
 | RPLIDAR                      | 360° distance scans for mapping                                         |
 | 4-DOF servo arm              | Base, shoulder, elbow and gripper servos on Mega pins 62 to 65 (PORTK)  |
 | TCS3200 colour sensor        | S0 to S3 on pins 23, 25, 27, 29; OUT on pin 49                          |
-| E-stop push button           | Pin 18 (INT3), active low with the internal pull-up                     |
+| Latching E-stop button       | Pin 18 (INT3), active low with the internal pull-up                     |
 | Batteries                    | 8-cell and 6-cell packs for motors and servos, separate pack for the Pi |
 
 **Layout.** The chassis has two decks. The bottom deck holds the motors, the Mega and the LiDAR, mounted low so it sees short obstacles at wheel height. The top deck carries the arm, the motor batteries and a raised stand for the Pi and camera.
@@ -138,7 +138,6 @@ CG2111A/
 │   ├── lidar_example_cli_plot.py   draws a LiDAR scan in the terminal
 │   ├── second_terminal/      relay.py: TLS server that bridges Operator 2 to the Arduino
 │   ├── slam/                 standalone terminal SLAM viewer (BreezySLAM), an earlier mapping approach
-│   ├── tools/arm_control.py  bench tool: drive the arm straight over serial, no Pi stack
 │   ├── pyrplidar/            vendored RPLIDAR library (MIT)
 │   ├── setup_environment.sh  creates env/ and installs dependencies
 │   └── install_slam.sh       installs BreezySLAM and textual for slam/
@@ -330,7 +329,7 @@ The checksum is the XOR of all 100 payload bytes. A frame with a bad checksum is
 
 ## Safety
 
-**Hardware E-stop.** The button on pin 18 fires `INT3`. One press stops every motor and puts the Mega in the STOPPED state, where it ignores commands. A second press resumes. Presses are debounced in software (125 ms).
+**Hardware E-stop.** The latching button on pin 18 fires `INT3` on every edge. Pushing it in stops every motor and puts the Mega in the STOPPED state, where it ignores commands; releasing it resumes. The firmware follows the pin level rather than counting presses, so a broken wire reads as pressed and the robot stays stopped. Edges are debounced in software (125 ms).
 
 **Software E-stop is one way.** `E` from Operator 1 or `x` from Operator 2 sends `COMMAND_ESTOP`, which can stop the robot but never restart it. Only the physical button resumes, so a stray packet can't set the robot moving again.
 

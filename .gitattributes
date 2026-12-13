@@ -1,3 +1,6 @@
 # Firmware headers are C++, not C
 arduino/**/*.h linguist-language=C++
 extras/**/*.h linguist-language=C++
+
+# Third-party library: leave it out of the language stats
+pi/pyrplidar/** linguist-vendored

@@ -1,26 +1,16 @@
 #!/usr/bin/env python3
 """
-Studio 16: Robot Integration
-relay.py  -  Second terminal relay.
-
-This module relays TPacket messages between pi_sensor.py and a second
-operator terminal (second_terminal.py) running on the same Raspberry Pi.
+relay.py - TLS relay between pi_sensor.py and Operator 2's client.
 
 Architecture:
-    [Arduino] <--USB serial--> [pi_sensor.py] <--TCP:65432--> [second_terminal.py]
+    [Arduino] <--USB serial--> [pi_sensor.py] <--TLS over TCP:65432--> [operator client]
 
 The relay works in two directions:
   1. Packets from the Arduino are forwarded to second_terminal.py.
   2. Commands from second_terminal.py are relayed to the Arduino.
 
-Student tasks (Activity 3)
---------------------------
-  The relay functions below are already implemented.
-  Your main task is to update the TPacket constants in second_terminal.py
-  to match your pi_sensor.py and Arduino sketch.
-
-  Add these lines to pi_sensor.py (see the studio handout for context):
-
+How pi_sensor.py uses it
+------------------------
     from second_terminal import relay
     ...
     relay.start()              # after openSerial() in main()
@@ -31,7 +21,6 @@ Student tasks (Activity 3)
 
 from .net_utils import TCPServer, sendTPacketFrame, recvTPacketFrame
 
-#Studio 17: Activity 3
 import ssl
 
 # ============================================================
@@ -41,8 +30,7 @@ import ssl
 SECOND_TERM_PORT    = 65432   # TCP port second_terminal.py connects to
 SECOND_TERM_TIMEOUT = 30      # Seconds to wait for second_terminal.py to connect
 
-#Studio 17: Acitivity 3
-SECOND_TERM_TIMEOUT = 300  # 300 s is suitable; increase if needed
+SECOND_TERM_TIMEOUT = 300  # overrides the default above
 TLS_ENABLED   = True
 TLS_CERT_PATH = 'certs/server.crt'
 TLS_KEY_PATH  = 'certs/server.key'

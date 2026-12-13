@@ -16,8 +16,8 @@ map size, scan quality, or display options.
 Requirements
 ------------
     pyrplidar  - installed by setup_environment.sh (Sensor Mini-Project)
-    breezyslam - installed by install_slam.sh (this studio)
-    textual    - installed by install_slam.sh (this studio)
+    breezyslam - installed by install_slam.sh
+    textual    - installed by install_slam.sh
 """
 
 import sys

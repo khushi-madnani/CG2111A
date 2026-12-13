@@ -16,7 +16,6 @@ setup(
     maintainer='root',
     maintainer_email='root@todo.todo',
     description='Custom LIDAR node',
-    license='TODO: License declaration',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [

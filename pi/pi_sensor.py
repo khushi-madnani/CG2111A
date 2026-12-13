@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
-Studio 13: Sensor Mini-Project
-Raspberry Pi Sensor Interface — pi_sensor.py
+pi_sensor.py - Operator 1 terminal and main control loop for Alex.
 
-Extends the communication framework from Studio 12 with:
-  - Magic number + checksum framing for reliable packet delivery
-  - A command-line interface that reads user commands while displaying
-    live Arduino data
+  - Talks to the Arduino Mega over USB serial with framed TPackets
+  - Reads single keypresses (W/A/S/D, +/-, C, P, L, E) without Enter
+  - Sends a stop when no movement key arrives for 150 ms (dead-man switch)
+  - Runs the TLS relay that lets Operator 2 control the arm remotely
 
 Packet framing format (103 bytes total):
   MAGIC (2 B) | TPacket (100 B) | CHECKSUM (1 B)
@@ -25,7 +24,6 @@ from lidar.alex_lidar import lidarConnect, lidarDisconnect, lidarStatus, perform
 from lidar_example_cli_plot import convert_to_cartesian, points_to_grid, render_to_cli
 from alex_camera import cameraOpen, cameraClose, captureGreyscaleFrame, renderGreyscaleFrame
 
-#For Studio 16
 from packets import *
 from second_terminal import relay
 
@@ -210,9 +208,6 @@ def printPacket(pkt):
             print(f"  Blue:  {b_hz} Hz")
             print("=" * 30)
         else:
-            # TODO (Activity 2): add an elif branch here to handle your color
-            # response.  Display the three channel frequencies in Hz, e.g.:
-            #   R: <params[0]> Hz, G: <params[1]> Hz, B: <params[2]> Hz
             print(f"Response: unknown command {cmd}")
         # Print the optional debug string from the data field.
         # On the Arduino side, fill pkt.data before calling sendFrame() to
@@ -229,7 +224,7 @@ def printPacket(pkt):
 
 
 # ----------------------------------------------------------------
-# ACTIVITY 2: COLOR SENSOR
+# COLOR SENSOR
 # ----------------------------------------------------------------
 
 def handleColorCommand():
@@ -239,34 +234,21 @@ def handleColorCommand():
         return
     print("Sending color command...")
     sendCommand(COMMAND_COLOR)
-    """
-    TODO (Activity 2): request a color reading from the Arduino and display it.
-
-    Check the E-Stop state first; if stopped, refuse with a clear message.
-    Otherwise, send your color command to the Arduino.
-    """
-    # TODO
     
 
 
 # ----------------------------------------------------------------
-# ACTIVITY 3: CAMERA
+# CAMERA
 # ----------------------------------------------------------------
 
-# TODO (Activity 3): import the camera library provided (alex_camera.py).
-
-_camera = cameraOpen()         # TODO (Activity 3): open the camera (cameraOpen()) before first use.
+_camera = cameraOpen()
 _frames_remaining = 15   # frames remaining before further captures are refused
 
 
 def handleCameraCommand():
 
-    """
-    TODO (Activity 3): capture and display a greyscale frame.
-
-    Gate on E-Stop state and the remaining frame count.
-    Use captureGreyscaleFrame() and renderGreyscaleFrame() from alex_camera.
-    """
+    """Capture and display one greyscale frame (refused when E-Stop is
+    active or the frame budget is used up)."""
     global _frames_remaining, _camera
     if isEstopActive():
         print("Refused: E-stop is active")
@@ -287,11 +269,8 @@ def handleCameraCommand():
 
 
 # ----------------------------------------------------------------
-# ACTIVITY 4: LIDAR
+# LIDAR
 # ----------------------------------------------------------------
-
-# TODO (Activity 4): import from lidar.alex_lidar and lidar_example_cli_plot
-#   (lidar_example_cli_plot.py is in the same folder; alex_lidar.py is in lidar/).
 
 
 def handleLidarCommand():
@@ -312,7 +291,7 @@ def handleLidarCommand():
     finally:
         print("Scan complete.")
 
-#for activity 16
+# MOVEMENT
 def handleWCommand():
 
     if isEstopActive():
@@ -368,19 +347,19 @@ def handleMINUSCommand():
 # COMMAND-LINE INTERFACE
 # ----------------------------------------------------------------
 
-# User input -> action mapping:
-#   e  send a software E-Stop command to the Arduino (pre-wired)
-#   c  request color reading from the Arduino        (Activity 2 - implement yourself)
-#   p  capture and display a camera frame            (Activity 3 - implement yourself)
-#   l  perform a single LIDAR scan                   (Activity 4 - implement yourself)
+# Key -> action mapping:
+#   w / s    drive forward / backward (while held)
+#   a / d    turn left / right (while held)
+#   + / -    raise / lower drive speed
+#   c        request a color reading from the Arduino
+#   p        capture and display a camera frame
+#   l        perform a single LIDAR scan
+#   e        send a software E-Stop command to the Arduino
 
 
 def handleUserInput(line):
     """
-    Dispatch a single line of user input.
-
-    The 'e' case is pre-wired to send a software E-Stop command.
-    TODO (Activities 2, 3 & 4): add 'c' (color), 'p' (camera) and 'l' (LIDAR).
+    Dispatch a single keypress to its handler.
     """
     if line == 'p':
         handleCameraCommand()
@@ -404,12 +383,10 @@ def handleUserInput(line):
     elif line == 'e':
         print("Sending E-Stop command...")
         sendCommand(COMMAND_ESTOP, data=b'This is a debug message')
-    # TODO (Activity 2): add an elif branch for 'c' (color sensor) that calls handleColorCommand().
-    # TODO (Activities 3 & 4): add elif branches for 'p' (camera) and 'l' (LIDAR).
     else:
-        print(f"Unknown input: '{line}'. Valid: e, c, p, l")
+        print(f"Unknown input: '{line}'. Valid: w, a, s, d, +, -, c, p, l, e")
 
-#continuos key acceptance
+# Single-keypress input
 import termios
 import tty
 
@@ -509,6 +486,5 @@ if __name__ == '__main__' :
             cameraClose(_camera)
         if lidar is not None:
             lidarDisconnect(lidar)
-        # TODO (Activities 3 & 4): close the camera and disconnect the LIDAR here if you opened them.
         relay.shutdown()
         closeSerial()

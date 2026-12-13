@@ -5,7 +5,7 @@
   <version>0.0.0</version>
   <description>Custom LIDAR node for CG2111A</description>
   <maintainer email="root@todo.todo">root</maintainer>
-  <license>TODO: License declaration</license>
+  <license>All rights reserved</license>
 
   <depend>rclpy</depend>
   <depend>sensor_msgs</depend>

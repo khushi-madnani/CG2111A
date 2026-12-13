@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-alex_camera.py - Camera helper library for Studio 13: Sensor Mini-Project
+alex_camera.py - Camera helper library for Alex
 
 Wraps picamera2 to capture frames from the Raspberry Pi Camera Module
 and render them in the terminal. Read the docstrings below to understand

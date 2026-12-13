@@ -1,41 +1,25 @@
 #!/usr/bin/env python3
 """
-Studio 17: Transport Layer Security (TLS)
-second_terminal.py  -  Second operator terminal client.
+second_terminal.py - Operator 2 arm control client for Alex.
 
-This terminal connects to the second-terminal relay on the Raspberry Pi over
-TCP / TLS. It:
-  - Displays every TPacket forwarded by the relay from the robot.
-  - Sends a software E-Stop command when you type 'e'.
+Connects to the relay on the Raspberry Pi over TCP with TLS (via Tailscale),
+shows every TPacket the robot sends back, and sends arm commands.
 
-Recommended usage for this studio:
-  - Run pi_sensor.py on the Raspberry Pi.
-  - Run this client from a WebTop terminal.
-  - Set PI_HOST to the Pi's Tailscale IP address (recommended), or to the
-    exact Tailscale hostname you plan to verify in the certificate.
-
-IMPORTANT: Update the TPacket constants below to match your pi_sensor.py.
----------------------------------------------------------------------------
-The packet constants (PACKET_TYPE_*, COMMAND_*, RESP_*, STATE_*, sizes) are
-duplicated here from pi_sensor.py.  They MUST stay in sync with your
-pi_sensor.py (and with the Arduino sketch).  Update them whenever you change
-your protocol.
-
-Tip: consider abstracting all TPacket constants into a shared file (e.g.
-packets.py) that both pi_sensor.py and second_terminal.py import, so there
-is only one place to update them.  You do not have to do this now, but it
-avoids hard-to-find bugs caused by constants getting out of sync.
+Set PI_HOST to the Pi's Tailscale IP and put the Pi's server.crt in certs/.
+Packet constants live in packets.py and must match arduino/alex/packets.h.
 
 Commands
 --------
-  e   Send a software E-Stop to the robot. For this studio, the packet also
-      carries the text "secret information" in its data field so it is easy
-      to spot in a plain-TCP capture.
-  q   Quit.
+  b <deg>   base         s <deg>   shoulder
+  e <deg>   elbow        g <deg>   gripper
+  v <n>     arm speed (degrees per step = n / 10)
+  x         software E-Stop
+  q         quit
 
 Usage
 -----
-    python3 second_terminal/second_terminal.py
+    cd operator_client
+    python3 -m second_terminal.second_terminal
 
 Press Ctrl+C to exit.
 """
@@ -47,9 +31,8 @@ import sys
 import threading
 from pathlib import Path
 
-# net_utils is imported with an absolute import because this script is designed
-# to be run directly (python3 second_terminal/second_terminal.py), which adds
-# this file's directory to sys.path automatically.
+# Run as a module (python3 -m second_terminal.second_terminal) so this
+# relative import resolves.
 from .net_utils import TCPClient, sendTPacketFrame, recvTPacketFrame
 
 
@@ -63,8 +46,8 @@ PI_PORT = 65432
 TLS_ENABLED = True
 TLS_CERT_PATH = Path("certs/server.crt")
 
-# Demo payload used in Studio 17 so plaintext TCP captures show a readable
-# application string before TLS is enabled.
+# Readable payload carried by E-Stop packets, used to confirm in a packet
+# capture that TLS hides the contents.
 TCPDUMP_DEMO_TEXT = b'secret information'
 
 

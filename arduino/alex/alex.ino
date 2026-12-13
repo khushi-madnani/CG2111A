@@ -4,7 +4,7 @@
 #include "arm_driver.h"
 
 // =============================================================
-// Packet helpers (pre-implemented for you)
+// Packet helpers
 // =============================================================
 
 /*
@@ -59,7 +59,6 @@ ISR(INT3_vect) {
     lastInterruptTime = interruptTime;
 }
 
- // ash: added on 13/3
 #define S0_BIT 1  // Arduino 23 is PA1
 #define S1_BIT 3  // Arduino 25 is PA3
 #define S2_BIT 5  // Arduino 27 is PA5
@@ -117,7 +116,7 @@ static void readColorChannels(uint32_t *r, uint32_t *g, uint32_t *b) {
     *b = measureChannel(0,1) * 10;
 }
 
-//for studio 16----------------------------------------------------
+// Drive speeds (PWM 0 to 255)
 int currentSpeed = 125;
 const int TURN_SPEED = 255;
 

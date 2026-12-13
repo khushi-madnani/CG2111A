@@ -1,21 +1,13 @@
 /*
  * serial_driver.h
- * Studio 13: Sensor Mini-Project
+ * Serial transport layer and packet framing for Alex.
  *
- * Serial transport layer and packet framing.
+ * USE_BAREMETAL_SERIAL selects the transport:
  *
- * USE_BAREMETAL_SERIAL controls which transport path is compiled in:
+ *   0 - sendFrame() and receiveFrame() use the Arduino Serial library.
  *
- *   0 (default) - sendFrame() uses Serial.write() and receiveFrame()
- *                 uses Serial.available() / Serial.read().  The sketch
- *                 works immediately with no further changes needed, so
- *                 you can test the E-Stop and color sensor activities
- *                 before touching the serial driver.
- *
- *   1           - sendFrame() and receiveFrame() use the circular
- *                 tx_buf / rx_buf buffers driven by the four stubs you
- *                 implement in Activity 1.  Change this to 1 once
- *                 txEnqueue(), rxDequeue(), and both ISRs are working.
+ *   1 - (used on Alex) USART0 is driven at register level, with
+ *       interrupt-driven circular TX and RX buffers.
  */
 
 #pragma once
@@ -24,10 +16,6 @@
 #include <string.h>
 #include "packets.h"
 
-// =============================================================
-// TODO (Activity 1, step 2): change this to 1 once txEnqueue(),
-// rxDequeue(), and both ISRs are implemented and working.
-// =============================================================
 #define USE_BAREMETAL_SERIAL 1
 
 // =============================================================
@@ -63,22 +51,15 @@ void usartInit(uint16_t ubrr) {
 }
 
 // =============================================================
-// Activity 1, step 1: implement these four stubs
+// Interrupt-driven TX / RX
 // =============================================================
 
 /*
- * TODO (Activity 1): Implement txEnqueue().
- *
- * Attempt to copy all `len` bytes from `data` into the circular TX
+ * Copy all `len` bytes from `data` into the circular TX
  * buffer.  If the buffer does not have enough free space, do NOT
  * enqueue anything and return false.  If successful, enable the UDRE
  * interrupt (UDRIE0) and return true.  Must NOT block.
  */
-// bool txEnqueue(const uint8_t *data, uint8_t len) {
-//     // TODO
-//     return false;
-// }
-
 bool txEnqueue(const uint8_t *data, uint8_t len) {
     // 1. Calculate current free space in the circular buffer
     uint8_t used = (tx_head >= tx_tail) ? (tx_head - tx_tail) : (TX_BUFFER_SIZE - (tx_tail - tx_head));
@@ -102,8 +83,7 @@ bool txEnqueue(const uint8_t *data, uint8_t len) {
 }
 
 
-// TODO (Activity 1): Implement the TX Data Register Empty ISR.
-// Vector: USART0_UDRE_vect
+// TX Data Register Empty ISR.
 // Drain one byte from tx_buf into UDR0; when the buffer is empty,
 // clear the UDRIE0 bit to stop the ISR from firing.
 ISR(USART0_UDRE_vect) {
@@ -116,9 +96,7 @@ ISR(USART0_UDRE_vect) {
 }
 
 /*
- * TODO (Activity 1): Implement rxDequeue().
- *
- * Attempt to copy `len` bytes out of the circular RX buffer into
+ * Copy `len` bytes out of the circular RX buffer into
  * `data`.  If fewer than `len` bytes are available, do NOT copy
  * anything and return false.  Must NOT block.
  */
@@ -138,8 +116,7 @@ bool rxDequeue(uint8_t *data, uint8_t len) {
     return true;
 }
 
-// TODO (Activity 1): Implement the RX Complete ISR.
-// Vector: USART0_RX_vect
+// RX Complete ISR.
 // Read UDR0 immediately.  If the buffer is not full, store the byte
 // and advance the write index; otherwise discard it.
 
@@ -156,7 +133,7 @@ ISR(USART0_RX_vect) {
 #endif
 
 // =============================================================
-// Framing: magic number + XOR checksum (pre-implemented)
+// Framing: magic number + XOR checksum
 // =============================================================
 
 static uint8_t computeChecksum(const uint8_t *data, uint8_t len) {
