@@ -1,0 +1,3 @@
+# Firmware headers are C++, not C
+arduino/**/*.h linguist-language=C++
+extras/**/*.h linguist-language=C++

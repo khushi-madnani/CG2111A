@@ -1,0 +1,30 @@
+# --- Python ---
+env/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# --- TLS keys and certificates (generate your own, see README) ---
+certs/
+*.key
+*.crt
+
+# --- ROS 2 / colcon build output ---
+ros/build/
+ros/install/
+ros/log/
+.ros/
+*.mcap
+*.db3
+*.pgm
+local_docker/
+
+# --- Logs ---
+*.log
+
+# --- OS & IDE ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
