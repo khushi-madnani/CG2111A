@@ -145,10 +145,8 @@ CG2111A/
 │   └── second_terminal/      Operator 2 arm control client (TLS)
 ├── ros/                      ROS 2 Humble SLAM stack
 │   ├── Dockerfile            image with slam_toolbox, rplidar_ros, foxglove and shell aliases
-│   ├── docker-compose.yml    runs the container with the LiDAR and Mega passed through
+│   ├── docker-compose.yml    runs the image with the LiDAR and Mega passed through
 │   ├── slam_config.yaml      slam_toolbox parameters (Ceres solver, async mapping)
-│   ├── force_pi.xml          Fast DDS profile that pins ROS traffic to the Tailscale interface
-│   ├── start_docker.bat      opens a shell in the container on a Windows laptop
 │   └── src/lidar_launch/     custom ROS 2 package: publishes RPLIDAR scans on /scan
 ├── extras/                   earlier iterations, not part of the final build
 │   ├── arm_miniproject/      first bare-metal arm controller, before and after calibration
@@ -255,11 +253,14 @@ Out-of-range angles are clamped to the limits above, and every move is interpola
 
 ## SLAM mapping
 
-Build and start the container on the Pi, then open a shell in it:
+> **Note:** the image this stack ran on (`my_robot_build_v2`) was built on the team's Pi from this `Dockerfile`, with the Foxglove bridge and `pyrplidar` then added by hand. To recreate it, build the image with that tag and install `ros-humble-foxglove-bridge` and `pyrplidar` inside it.
+
+Start the container on the Pi, then open a shell in it:
 
 ```bash
 cd ros
-docker compose up -d --build
+docker build -t my_robot_build_v2 .
+docker compose up -d
 docker exec -it ros_slam bash
 cd /ros2_ws && colcon build && source install/setup.bash
 ```
@@ -273,11 +274,9 @@ Then run each of these in its own shell inside the container. The aliases come f
 | 3     | `start_tf`                                                                  | Static transform from `base_link` to `laser`            |
 | 4     | `ros2 run slam_toolbox async_slam_toolbox_node --ros-args --params-file /ros2_ws/slam_config.yaml` | Asynchronous SLAM with the team's parameters (`start_slam` runs it with inline parameters) |
 
-`docker-compose.yml` mounts `src/` into the container. To use `slam_config.yaml` at the path above, add `- ./slam_config.yaml:/ros2_ws/slam_config.yaml` under `volumes`, or pass its path wherever you keep it.
+`docker-compose.yml` mounts the whole `ros/` folder at `/ros2_ws`, so `slam_config.yaml` and the `lidar_launch` package are already inside the container.
 
 On the laptop, open [Foxglove Studio](https://foxglove.dev/), choose **Open connection → Foxglove WebSocket** and connect to `ws://<PI_TAILSCALE_IP>:8765`. Add a Map panel for `/map` and a 3D panel for `/scan` and `/tf`.
-
-`ROS_DOMAIN_ID` is 30. `force_pi.xml` restricts Fast DDS to the Pi's Tailscale address; edit the IP in it to match yours.
 
 There's no wheel odometry, so `odom_frame` is set to `base_link` and `slam_toolbox` estimates motion from scan matching alone. Graph optimisation (Ceres) and loop closure correct the drift that builds up.
 

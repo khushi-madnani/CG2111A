@@ -215,7 +215,7 @@ def _receiver_loop(client: TCPClient):
 def _make_client_ssl_context():
     if not TLS_CERT_PATH.is_file():
         print(f"[second_terminal] ERROR: TLS certificate not found at '{TLS_CERT_PATH}'.")
-        print("  From ~/cg2111a_tls/webtop_client, create certs/ and copy server.crt first.")
+        print("  From operator_client/, create certs/ and copy the Pi's server.crt into it.")
         sys.exit(1)
 
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -244,7 +244,7 @@ def run():
         sys.exit(1)
 
     print("[second_terminal] Connected!")
-    print("[second_terminal] Commands:  e = E-Stop   q = quit")
+    print("[second_terminal] Commands:  b/s/e/g <deg> = base/shoulder/elbow/gripper   v <n> = arm speed   x = E-Stop   q = quit")
     print("[second_terminal] Incoming robot packets will be printed below.\n")
 
     rx_thread = threading.Thread(target=_receiver_loop, args=(client,), daemon=True)

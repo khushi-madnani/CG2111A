@@ -107,7 +107,7 @@ def start():
     _st_server = TCPServer(port=SECOND_TERM_PORT, ssl_context=ssl_context)
     if _st_server.start():
         print("[relay] Waiting for second_terminal.py to connect "
-              "(open a new terminal: python3 second_terminal/second_terminal.py)...")
+              "(on the operator laptop: cd operator_client && python3 -m second_terminal.second_terminal)...")
         _st_conn = _st_server.accept(timeout=SECOND_TERM_TIMEOUT)
         if _st_conn is None:
             print(f"[relay] No second terminal connected within {SECOND_TERM_TIMEOUT}s. Continuing without it.")
